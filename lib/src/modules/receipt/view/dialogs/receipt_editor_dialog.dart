@@ -11,6 +11,7 @@ import 'package:service_manager_front/widgets/dialogs/loading_dialog.dart';
 Future<void> showReceiptEditorDialog(
   BuildContext context, {
   ReceiptInDb? receipt,
+  ServinInDb? initialServin,
 }) async {
   final writeCubit = context.read<WriteReceiptCubit>();
   await Navigator.push(
@@ -18,15 +19,19 @@ Future<void> showReceiptEditorDialog(
     MaterialPageRoute(
       builder: (context) => BlocProvider.value(
         value: writeCubit,
-        child: ReceiptEditorScreen(receipt: receipt),
+        child: ReceiptEditorScreen(
+          receipt: receipt,
+          initialServin: initialServin,
+        ),
       ),
     ),
   );
 }
 
 class ReceiptEditorScreen extends StatefulWidget {
-  const ReceiptEditorScreen({super.key, this.receipt});
+  const ReceiptEditorScreen({super.key, this.receipt, this.initialServin});
   final ReceiptInDb? receipt;
+  final ServinInDb? initialServin;
 
   @override
   State<ReceiptEditorScreen> createState() => _ReceiptEditorScreenState();
@@ -82,6 +87,9 @@ class _ReceiptEditorScreenState extends State<ReceiptEditorScreen> {
       _amountController.text = r.amount.toString();
       _notesController.text = r.notes ?? '';
     } else {
+      if (widget.initialServin != null) {
+        _onServinSelected(widget.initialServin);
+      }
       _loadServins();
     }
   }
@@ -102,6 +110,12 @@ class _ReceiptEditorScreenState extends State<ReceiptEditorScreen> {
         setState(() {
           _servins = servins;
           _isLoadingServins = false;
+          if (_selectedServin != null) {
+            final match = _servins.where((s) => s.id == _selectedServin!.id).firstOrNull;
+            if (match != null) {
+              _selectedServin = match;
+            }
+          }
         });
       }
     } catch (_) {

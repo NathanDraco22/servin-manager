@@ -25,6 +25,15 @@ class ReceiptsRepository with ReactiveRepository<ReceiptInDb> {
     return response.data;
   }
 
+  Future<List<ServinBillingStatus>> getBillingStatus() async {
+    final results = await receiptsDataSource.getBillingStatus();
+    final response = ListResponse<ServinBillingStatus>.fromJson(
+      results,
+      ServinBillingStatus.fromJson,
+    );
+    return response.data;
+  }
+
   Future<ReceiptInDb?> getReceiptById(String receiptId) async {
     final result = await receiptsDataSource.getReceiptById(receiptId);
     if (result == null) return null;

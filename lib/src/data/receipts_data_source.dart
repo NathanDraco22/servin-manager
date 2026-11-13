@@ -24,6 +24,11 @@ class ReceiptsDataSource with HttpService {
     return await getQuery(uri);
   }
 
+  Future<Map<String, dynamic>> getBillingStatus() async {
+    final uri = HttpTools.generateUri("$_endpoint/billing-status");
+    return await getQuery(uri);
+  }
+
   Future<Map<String, dynamic>?> getReceiptById(String receiptId) async {
     final uri = HttpTools.generateUri("$_endpoint/$receiptId");
     return await getQuery(uri);

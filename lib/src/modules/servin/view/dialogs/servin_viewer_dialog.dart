@@ -1,24 +1,89 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:service_manager_front/src/domain/models/servins.dart';
+import 'package:service_manager_front/src/domain/repository/repository.dart';
 import 'package:service_manager_front/src/modules/servin/view/servin_type_visuals.dart';
 import 'package:share_plus/share_plus.dart';
 
 // Función para navegar a la pantalla del visor
-Future<void> showServinViewerScreen(BuildContext context, {required ServinInDb servin}) async {
+Future<void> showServinViewerScreen(
+  BuildContext context, {
+  required ServinInDb servin,
+  bool isCurrentDemo = false,
+  VoidCallback? onDemoStatusChanged,
+}) async {
   await Navigator.push(
     context,
     MaterialPageRoute(
-      builder: (context) => ServinViewerScreen(servin: servin),
+      builder: (context) => ServinViewerScreen(
+        servin: servin,
+        isCurrentDemo: isCurrentDemo,
+        onDemoStatusChanged: onDemoStatusChanged,
+      ),
     ),
   );
 }
 
-class ServinViewerScreen extends StatelessWidget {
-  const ServinViewerScreen({super.key, required this.servin});
+class ServinViewerScreen extends StatefulWidget {
+  const ServinViewerScreen({
+    super.key,
+    required this.servin,
+    this.isCurrentDemo = false,
+    this.onDemoStatusChanged,
+  });
+
   final ServinInDb servin;
+  final bool isCurrentDemo;
+  final VoidCallback? onDemoStatusChanged;
+
+  @override
+  State<ServinViewerScreen> createState() => _ServinViewerScreenState();
+}
+
+class _ServinViewerScreenState extends State<ServinViewerScreen> {
+  late bool _isCurrentDemo;
+  bool _isSettingDemo = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _isCurrentDemo = widget.isCurrentDemo;
+  }
+
+  Future<void> _setAsCurrentDemo() async {
+    setState(() => _isSettingDemo = true);
+    try {
+      final repo = context.read<ServinsRepository>();
+      await repo.setCurrentDemoServin(widget.servin.id);
+      if (mounted) {
+        setState(() {
+          _isCurrentDemo = true;
+          _isSettingDemo = false;
+        });
+        widget.onDemoStatusChanged?.call();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('${widget.servin.name} fijado como Demo Actual del sistema.'),
+            backgroundColor: const Color(0xFFD97706),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isSettingDemo = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error al establecer demo: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
+    final servin = widget.servin;
     return Scaffold(
       appBar: AppBar(
         title: Text(servin.name),
@@ -102,6 +167,104 @@ class ServinViewerScreen extends StatelessWidget {
               const Divider(),
               ListTile(
                 contentPadding: EdgeInsets.zero,
+                title: const Text('Cuenta Demo / Prueba'),
+                trailing: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: servin.isDemo ? Colors.orange.shade50 : Colors.grey.shade100,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: servin.isDemo ? Colors.orange.shade300 : Colors.grey.shade300,
+                    ),
+                  ),
+                  child: Text(
+                    servin.isDemo ? 'DEMO' : 'CLIENTE REAL',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.bold,
+                      color: servin.isDemo ? Colors.orange.shade900 : Colors.grey.shade700,
+                    ),
+                  ),
+                ),
+              ),
+              if (servin.isDemo) ...[
+                const SizedBox(height: 8),
+                Container(
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: _isCurrentDemo ? const Color(0xFFFEF3C7) : const Color(0xFFF8FAFC),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: _isCurrentDemo ? const Color(0xFFF59E0B) : const Color(0xFFE2E8F0),
+                      width: _isCurrentDemo ? 1.5 : 1,
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(
+                            _isCurrentDemo ? Icons.stars_rounded : Icons.science_outlined,
+                            color: _isCurrentDemo ? const Color(0xFFD97706) : Colors.blueGrey,
+                            size: 22,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              _isCurrentDemo ? 'Servin Demo Actual del Sistema' : 'Servin Demo Disponible',
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14,
+                                color: _isCurrentDemo ? const Color(0xFF92400E) : Colors.blueGrey.shade800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        _isCurrentDemo
+                            ? 'Este es el Servin activo que recibirán automáticamente los clientes que pulsen "Probar Versión Demo" en Neptuno.'
+                            : 'Puedes establecer este Servin como el demo activo para que los nuevos clientes de Neptuno ingresen directamente a él.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: _isCurrentDemo ? const Color(0xFFB45309) : Colors.blueGrey.shade600,
+                        ),
+                      ),
+                      if (!_isCurrentDemo) ...[
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          width: double.infinity,
+                          child: FilledButton.icon(
+                            onPressed: _isSettingDemo ? null : _setAsCurrentDemo,
+                            icon: _isSettingDemo
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                                  )
+                                : const Icon(Icons.star_rounded, size: 18),
+                            label: Text(
+                              _isSettingDemo ? 'Asignando...' : 'Establecer como Demo Actual',
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: const Color(0xFFD97706),
+                              foregroundColor: Colors.white,
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              ListTile(
+                contentPadding: EdgeInsets.zero,
                 title: const Text('Multi-Sucursal'),
                 trailing: Icon(
                   servin.isMultiBranch ? Icons.check_circle : Icons.cancel,
@@ -140,6 +303,7 @@ class _InfoRow extends StatelessWidget {
     this.isLink = false,
     this.child,
   });
+
   final String title;
   final String value;
   final bool isLink;
@@ -152,19 +316,23 @@ class _InfoRow extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(title, style: Theme.of(context).textTheme.bodySmall),
-          const SizedBox(height: 4),
-          if (child != null)
-            child!
-          else
-            SelectableText(
-              value,
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                color: isLink ? Colors.blue : null,
-                decoration: isLink ? TextDecoration.underline : null,
-                decorationColor: Colors.blue,
-              ),
+          Text(
+            title,
+            style: const TextStyle(
+              fontWeight: FontWeight.bold,
+              color: Colors.grey,
             ),
+          ),
+          const SizedBox(height: 4),
+          child ??
+              SelectableText(
+                value,
+                style: TextStyle(
+                  fontSize: 16,
+                  color: isLink ? Colors.blue : null,
+                  decoration: isLink ? TextDecoration.underline : null,
+                ),
+              ),
         ],
       ),
     );

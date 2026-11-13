@@ -1,4 +1,4 @@
-﻿class BaseReceipt {
+class BaseReceipt {
   final String servinId;
   final String servinName;
   final String servinNickname;
@@ -170,4 +170,57 @@ class ReceiptInDb extends BaseReceipt {
     });
     return data;
   }
+}
+
+class ServinBillingStatus {
+  final String servinId;
+  final String servinName;
+  final String servinNickname;
+  final String ownerName;
+  final String type;
+  final bool isDemo;
+  final bool isActive;
+  final int price;
+  final int? paymentDate;
+  final ReceiptInDb? latestReceipt;
+  final bool isPendingPayment;
+  final int? lastCoveredYear;
+  final int? lastCoveredMonth;
+  final String? pendingReason;
+
+  ServinBillingStatus({
+    required this.servinId,
+    required this.servinName,
+    required this.servinNickname,
+    required this.ownerName,
+    required this.type,
+    required this.isDemo,
+    required this.isActive,
+    required this.price,
+    this.paymentDate,
+    this.latestReceipt,
+    required this.isPendingPayment,
+    this.lastCoveredYear,
+    this.lastCoveredMonth,
+    this.pendingReason,
+  });
+
+  factory ServinBillingStatus.fromJson(Map<String, dynamic> json) => ServinBillingStatus(
+    servinId: json['servinId'],
+    servinName: json['servinName'],
+    servinNickname: json['servinNickname'],
+    ownerName: json['ownerName'],
+    type: json['type'] ?? '',
+    isDemo: json['isDemo'] ?? false,
+    isActive: json['isActive'] ?? true,
+    price: json['price'] ?? 0,
+    paymentDate: json['paymentDate'],
+    latestReceipt: json['latestReceipt'] != null
+        ? ReceiptInDb.fromJson(json['latestReceipt'])
+        : null,
+    isPendingPayment: json['isPendingPayment'] ?? false,
+    lastCoveredYear: json['lastCoveredYear'],
+    lastCoveredMonth: json['lastCoveredMonth'],
+    pendingReason: json['pendingReason'],
+  );
 }

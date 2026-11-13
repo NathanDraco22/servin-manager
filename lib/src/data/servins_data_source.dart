@@ -42,4 +42,18 @@ class ServinsDataSource with HttpService {
     final uri = HttpTools.generateUri("$_endpoint/$servinId");
     return await deleteQuery(uri);
   }
+
+  Future<Map<String, dynamic>> setCurrentDemoServin(String servinId) async {
+    final uri = HttpTools.generateUri("$_endpoint/current-demo/$servinId");
+    return await postQuery(uri, {});
+  }
+
+  Future<Map<String, dynamic>?> getCurrentDemoServin() async {
+    final uri = HttpTools.generateUri("$_endpoint/current-demo");
+    try {
+      return await getQuery(uri);
+    } catch (_) {
+      return null;
+    }
+  }
 }

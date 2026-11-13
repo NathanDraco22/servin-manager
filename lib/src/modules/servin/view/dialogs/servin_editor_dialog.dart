@@ -47,7 +47,8 @@ class _ServinCreationScreenState extends State<ServinCreationScreen> {
       updateServin = UpdateServin()
         ..isActive = true
         ..isMultiBranch = false
-        ..isUsingExpirationDate = true;
+        ..isUsingExpirationDate = true
+        ..isDemo = false;
 
       return;
     }
@@ -310,6 +311,18 @@ class _ServinCreationScreenState extends State<ServinCreationScreen> {
                       },
                     ),
                     const SizedBox(height: 8),
+
+                    // --- isDemo ---
+                    SwitchListTile(
+                      secondary: const Icon(Icons.science_outlined, color: Colors.orange),
+                      title: const Text('¿Es Cuenta Demo / Prueba?'),
+                      subtitle: const Text('Aísla esta cuenta de los cobros y recordatorios de clientes reales'),
+                      value: updateServin.isDemo ?? false,
+                      onChanged: (bool value) {
+                        updateServin.isDemo = value;
+                        setState(() {});
+                      },
+                    ),
 
                     // --- isMultiBranch ---
                     SwitchListTile(

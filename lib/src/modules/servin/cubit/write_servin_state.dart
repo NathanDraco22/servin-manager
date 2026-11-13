@@ -23,6 +23,10 @@ final class ServinDeleted extends WriteServinSuccess {
   ServinDeleted(super.item);
 }
 
+final class CurrentDemoServinSet extends WriteServinSuccess {
+  CurrentDemoServinSet(super.item);
+}
+
 final class WriteServinError extends WriteServinState {
   final String message;
   WriteServinError(this.message);

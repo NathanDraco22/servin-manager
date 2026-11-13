@@ -54,4 +54,16 @@ class ServinsRepository with ReactiveRepository<ServinInDb> {
     notifyItemDeleted(deletedServin);
     return deletedServin;
   }
+
+  Future<ServinInDb> setCurrentDemoServin(String servinId) async {
+    final result = await servinsDataSource.setCurrentDemoServin(servinId);
+    final servin = ServinInDb.fromJson(result);
+    return servin;
+  }
+
+  Future<ServinInDb?> getCurrentDemoServin() async {
+    final result = await servinsDataSource.getCurrentDemoServin();
+    if (result == null) return null;
+    return ServinInDb.fromJson(result);
+  }
 }

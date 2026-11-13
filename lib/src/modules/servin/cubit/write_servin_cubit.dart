@@ -41,4 +41,15 @@ class WriteServinCubit extends Cubit<WriteServinState> {
       emit(WriteServinError(error.toString()));
     }
   }
+
+  Future<void> setCurrentDemo(String servinId) async {
+    emit(WritingServin());
+    try {
+      final item = await servinsRepository.setCurrentDemoServin(servinId);
+      emit(CurrentDemoServinSet(item));
+      emit(WriteServinInitial());
+    } catch (error) {
+      emit(WriteServinError(error.toString()));
+    }
+  }
 }

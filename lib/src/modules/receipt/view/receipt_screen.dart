@@ -10,7 +10,8 @@ import 'package:service_manager_front/src/modules/receipt/view/dialogs/receipt_e
 import 'package:service_manager_front/src/modules/receipt/view/dialogs/receipt_viewer_dialog.dart';
 
 class ReceiptScreen extends StatelessWidget {
-  const ReceiptScreen({super.key});
+  const ReceiptScreen({super.key, this.initialServinId});
+  final String? initialServinId;
 
   @override
   Widget build(BuildContext context) {
@@ -20,7 +21,7 @@ class ReceiptScreen extends StatelessWidget {
         BlocProvider(
           create: (context) => ReadReceiptCubit(
             receiptsRepository: receiptsRepo,
-          )..getAll(),
+          )..getAll(filter: ReceiptFilterParams(servinId: initialServinId)),
         ),
         BlocProvider(
           create: (context) => WriteReceiptCubit(
@@ -28,13 +29,14 @@ class ReceiptScreen extends StatelessWidget {
           ),
         ),
       ],
-      child: const _RootScaffold(),
+      child: _RootScaffold(initialServinId: initialServinId),
     );
   }
 }
 
 class _RootScaffold extends StatelessWidget {
-  const _RootScaffold();
+  const _RootScaffold({this.initialServinId});
+  final String? initialServinId;
 
   @override
   Widget build(BuildContext context) {
@@ -49,7 +51,9 @@ class _RootScaffold extends StatelessWidget {
               icon: const Icon(Icons.refresh),
               tooltip: 'Recargar',
               onPressed: () {
-                context.read<ReadReceiptCubit>().getAll();
+                context.read<ReadReceiptCubit>().getAll(
+                  filter: ReceiptFilterParams(servinId: initialServinId),
+                );
               },
             ),
           ],
@@ -61,14 +65,15 @@ class _RootScaffold extends StatelessWidget {
           icon: const Icon(Icons.add),
           label: const Text('Nuevo Recibo'),
         ),
-        body: const _Body(),
+        body: _Body(initialServinId: initialServinId),
       ),
     );
   }
 }
 
 class _Body extends StatefulWidget {
-  const _Body();
+  const _Body({this.initialServinId});
+  final String? initialServinId;
 
   @override
   State<_Body> createState() => _BodyState();
@@ -82,6 +87,7 @@ class _BodyState extends State<_Body> {
   @override
   void initState() {
     super.initState();
+    _selectedServinId = widget.initialServinId;
     _loadServins();
   }
 
@@ -352,13 +358,13 @@ class _ReceiptCard extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(10),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).primaryColor.withValues(alpha: 0.1),
+                      color: Colors.teal.shade50,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(
                       Icons.receipt_long_rounded,
-                      color: Theme.of(context).primaryColor,
-                      size: 22,
+                      color: Colors.teal.shade700,
+                      size: 24,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -375,11 +381,12 @@ class _ReceiptCard extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '@${receipt.servinNickname} • ${receipt.ownerName}',
+                          '${receipt.ownerName}  •  @${receipt.servinNickname}',
                           style: TextStyle(
-                            fontSize: 13,
+                            fontSize: 12,
                             color: Colors.blueGrey.shade600,
                           ),
+                          overflow: TextOverflow.ellipsis,
                         ),
                       ],
                     ),
@@ -392,11 +399,11 @@ class _ReceiptCard extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w900,
-                          color: Colors.green.shade700,
+                          color: Theme.of(context).primaryColor,
                         ),
                       ),
+                      const SizedBox(height: 2),
                       Container(
-                        margin: const EdgeInsets.only(top: 4),
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                         decoration: BoxDecoration(
                           color: Colors.blueGrey.shade50,
