@@ -182,6 +182,8 @@ class ServinBillingStatus {
   final bool isActive;
   final int price;
   final int? paymentDate;
+  final String billingCycle;
+  final DateTime? nextPayment;
   final ReceiptInDb? latestReceipt;
   final bool isPendingPayment;
   final int? lastCoveredYear;
@@ -198,6 +200,8 @@ class ServinBillingStatus {
     required this.isActive,
     required this.price,
     this.paymentDate,
+    this.billingCycle = 'monthly',
+    this.nextPayment,
     this.latestReceipt,
     required this.isPendingPayment,
     this.lastCoveredYear,
@@ -215,6 +219,10 @@ class ServinBillingStatus {
     isActive: json['isActive'] ?? true,
     price: json['price'] ?? 0,
     paymentDate: json['paymentDate'],
+    billingCycle: json['billingCycle'] ?? 'monthly',
+    nextPayment: json['nextPayment'] != null
+        ? DateTime.fromMillisecondsSinceEpoch(json['nextPayment'])
+        : null,
     latestReceipt: json['latestReceipt'] != null
         ? ReceiptInDb.fromJson(json['latestReceipt'])
         : null,
@@ -223,4 +231,20 @@ class ServinBillingStatus {
     lastCoveredMonth: json['lastCoveredMonth'],
     pendingReason: json['pendingReason'],
   );
+}
+
+class SyncNextPaymentResult {
+  final int updatedCount;
+  final int totalServins;
+
+  SyncNextPaymentResult({
+    required this.updatedCount,
+    required this.totalServins,
+  });
+
+  factory SyncNextPaymentResult.fromJson(Map<String, dynamic> json) =>
+      SyncNextPaymentResult(
+        updatedCount: json['updatedCount'] ?? 0,
+        totalServins: json['totalServins'] ?? 0,
+      );
 }

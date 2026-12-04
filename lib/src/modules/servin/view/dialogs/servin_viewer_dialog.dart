@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:service_manager_front/src/domain/models/servins.dart';
 import 'package:service_manager_front/src/domain/repository/repository.dart';
+import 'package:service_manager_front/src/modules/receipt/view/dialogs/receipt_editor_dialog.dart';
 import 'package:service_manager_front/src/modules/servin/view/servin_type_visuals.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -11,6 +12,7 @@ Future<void> showServinViewerScreen(
   required ServinInDb servin,
   bool isCurrentDemo = false,
   VoidCallback? onDemoStatusChanged,
+  VoidCallback? onReceiptCreated,
 }) async {
   await Navigator.push(
     context,
@@ -19,6 +21,7 @@ Future<void> showServinViewerScreen(
         servin: servin,
         isCurrentDemo: isCurrentDemo,
         onDemoStatusChanged: onDemoStatusChanged,
+        onReceiptCreated: onReceiptCreated,
       ),
     ),
   );
@@ -30,24 +33,40 @@ class ServinViewerScreen extends StatefulWidget {
     required this.servin,
     this.isCurrentDemo = false,
     this.onDemoStatusChanged,
+    this.onReceiptCreated,
   });
 
   final ServinInDb servin;
   final bool isCurrentDemo;
   final VoidCallback? onDemoStatusChanged;
+  final VoidCallback? onReceiptCreated;
 
   @override
   State<ServinViewerScreen> createState() => _ServinViewerScreenState();
 }
 
 class _ServinViewerScreenState extends State<ServinViewerScreen> {
+  late ServinInDb _servin;
   late bool _isCurrentDemo;
   bool _isSettingDemo = false;
 
   @override
   void initState() {
     super.initState();
+    _servin = widget.servin;
     _isCurrentDemo = widget.isCurrentDemo;
+  }
+
+  Future<void> _createReceipt() async {
+    await showReceiptEditorDialog(context, initialServin: _servin);
+    widget.onReceiptCreated?.call();
+    if (!mounted) return;
+    try {
+      final updated = await context.read<ServinsRepository>().getServinById(_servin.id);
+      if (updated != null && mounted) {
+        setState(() => _servin = updated);
+      }
+    } catch (_) {}
   }
 
   Future<void> _setAsCurrentDemo() async {
@@ -83,8 +102,15 @@ class _ServinViewerScreenState extends State<ServinViewerScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final servin = widget.servin;
+    final servin = _servin;
     return Scaffold(
+      floatingActionButton: !servin.isDemo
+          ? FloatingActionButton.extended(
+              onPressed: _createReceipt,
+              icon: const Icon(Icons.receipt_long_rounded),
+              label: const Text('Crear Recibo'),
+            )
+          : null,
       appBar: AppBar(
         title: Text(servin.name),
         actions: [
@@ -163,6 +189,18 @@ class _ServinViewerScreenState extends State<ServinViewerScreen> {
                 value: servin.paymentDate != null
                     ? 'Día ${servin.paymentDate} de cada mes'
                     : 'Predeterminado (Día 1)',
+              ),
+              const Divider(),
+              _InfoRow(
+                title: 'Ciclo de Facturación',
+                value: servin.billingCycle == ServinBillingCycle.annual ? 'Anual' : 'Mensual',
+              ),
+              const Divider(),
+              _InfoRow(
+                title: 'Próximo Pago',
+                value: servin.nextPayment != null
+                    ? '${servin.nextPayment!.day.toString().padLeft(2, '0')}/${servin.nextPayment!.month.toString().padLeft(2, '0')}/${servin.nextPayment!.year} (${formatDaysUntilPayment(servin.nextPayment!)})'
+                    : 'Sin fecha registrada',
               ),
               const Divider(),
               ListTile(

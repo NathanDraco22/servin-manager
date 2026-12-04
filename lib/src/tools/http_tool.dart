@@ -1,3 +1,5 @@
+import 'package:service_manager_front/src/services/session_storage.dart';
+
 class HttpTools {
   static const String baseUrl = String.fromEnvironment("SERVER_URL", defaultValue: "http://localhost:8001");
   static const String _api = "/api";
@@ -21,11 +23,13 @@ class HttpTools {
     }
   }
 
-  // static Map<String, String> generateAuthHeaders() {
-  //   final token = TokenManager().getToken();
-  //   return {
-  //     "Authorization": "Bearer $token",
-  //     "X-Agent": "Neptuno",
-  //   };
-  // }
+  static Map<String, String> generateAuthHeaders() {
+    final token = SessionStorage.instance.accessToken;
+    if (token == null || token.isEmpty) {
+      return {};
+    }
+    return {
+      "Authorization": "Bearer $token",
+    };
+  }
 }

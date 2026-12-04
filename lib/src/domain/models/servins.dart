@@ -1,5 +1,7 @@
 enum ServinType { neptuno, mercury, serum }
 
+enum ServinBillingCycle { monthly, annual }
+
 class BaseServin {
   final String name;
   final String nickname;
@@ -12,6 +14,8 @@ class BaseServin {
   final bool isDemo;
   final int price;
   final int? paymentDate;
+  final ServinBillingCycle billingCycle;
+  final DateTime? nextPayment;
 
   BaseServin({
     required this.name,
@@ -25,6 +29,8 @@ class BaseServin {
     this.isDemo = false,
     required this.price,
     this.paymentDate,
+    this.billingCycle = ServinBillingCycle.monthly,
+    this.nextPayment,
   });
 
   factory BaseServin.fromJson(Map<String, dynamic> json) => BaseServin(
@@ -39,6 +45,13 @@ class BaseServin {
     isDemo: json['isDemo'] ?? false,
     price: json['price'],
     paymentDate: json['paymentDate'],
+    billingCycle: ServinBillingCycle.values.firstWhere(
+      (e) => e.name == json['billingCycle'],
+      orElse: () => ServinBillingCycle.monthly,
+    ),
+    nextPayment: json['nextPayment'] != null
+        ? DateTime.fromMillisecondsSinceEpoch(json['nextPayment'])
+        : null,
   );
 
   Map<String, dynamic> toJson() => {
@@ -53,6 +66,8 @@ class BaseServin {
     'isDemo': isDemo,
     'price': price,
     'paymentDate': paymentDate,
+    'billingCycle': billingCycle.name,
+    'nextPayment': nextPayment?.millisecondsSinceEpoch,
   };
 }
 
@@ -69,6 +84,8 @@ class CreateServin extends BaseServin {
     super.isDemo = false,
     required super.price,
     super.paymentDate,
+    super.billingCycle = ServinBillingCycle.monthly,
+    super.nextPayment,
   });
 
   factory CreateServin.fromJson(Map<String, dynamic> json) => CreateServin(
@@ -83,6 +100,13 @@ class CreateServin extends BaseServin {
     isDemo: json['isDemo'] ?? false,
     price: json['price'],
     paymentDate: json['paymentDate'],
+    billingCycle: ServinBillingCycle.values.firstWhere(
+      (e) => e.name == json['billingCycle'],
+      orElse: () => ServinBillingCycle.monthly,
+    ),
+    nextPayment: json['nextPayment'] != null
+        ? DateTime.fromMillisecondsSinceEpoch(json['nextPayment'])
+        : null,
   );
 }
 
@@ -98,6 +122,8 @@ class UpdateServin {
   bool? isDemo;
   int? price;
   int? paymentDate;
+  ServinBillingCycle? billingCycle;
+  DateTime? nextPayment;
 
   UpdateServin({
     this.name,
@@ -111,6 +137,8 @@ class UpdateServin {
     this.isDemo,
     this.price,
     this.paymentDate,
+    this.billingCycle,
+    this.nextPayment,
   });
 
   factory UpdateServin.fromJson(Map<String, dynamic> json) => UpdateServin(
@@ -125,6 +153,15 @@ class UpdateServin {
     isDemo: json['isDemo'],
     price: json['price'],
     paymentDate: json['paymentDate'],
+    billingCycle: json['billingCycle'] != null
+        ? ServinBillingCycle.values.firstWhere(
+            (e) => e.name == json['billingCycle'],
+            orElse: () => ServinBillingCycle.monthly,
+          )
+        : null,
+    nextPayment: json['nextPayment'] != null
+        ? DateTime.fromMillisecondsSinceEpoch(json['nextPayment'])
+        : null,
   );
 
   Map<String, dynamic> toJson() {
@@ -140,6 +177,8 @@ class UpdateServin {
       'isDemo': isDemo,
       'price': price,
       'paymentDate': paymentDate,
+      'billingCycle': billingCycle?.name,
+      'nextPayment': nextPayment?.millisecondsSinceEpoch,
     };
     data.removeWhere((key, value) => value == null);
     return data;
@@ -166,6 +205,8 @@ class ServinInDb extends BaseServin {
     super.isDemo = false,
     required super.price,
     super.paymentDate,
+    super.billingCycle = ServinBillingCycle.monthly,
+    super.nextPayment,
     required this.createdAt,
     this.updatedAt,
   });
@@ -184,6 +225,13 @@ class ServinInDb extends BaseServin {
     isDemo: json['isDemo'] ?? false,
     price: json['price'],
     paymentDate: json['paymentDate'],
+    billingCycle: ServinBillingCycle.values.firstWhere(
+      (e) => e.name == json['billingCycle'],
+      orElse: () => ServinBillingCycle.monthly,
+    ),
+    nextPayment: json['nextPayment'] != null
+        ? DateTime.fromMillisecondsSinceEpoch(json['nextPayment'])
+        : null,
     createdAt: DateTime.fromMillisecondsSinceEpoch(json['createdAt']),
     updatedAt: json['updatedAt'] != null ? DateTime.fromMillisecondsSinceEpoch(json['updatedAt']) : null,
   );

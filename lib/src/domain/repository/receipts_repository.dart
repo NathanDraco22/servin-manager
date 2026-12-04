@@ -34,6 +34,11 @@ class ReceiptsRepository with ReactiveRepository<ReceiptInDb> {
     return response.data;
   }
 
+  Future<SyncNextPaymentResult> syncNextPayment({bool onlyNull = true}) async {
+    final result = await receiptsDataSource.syncNextPayment(onlyNull: onlyNull);
+    return SyncNextPaymentResult.fromJson(result);
+  }
+
   Future<ReceiptInDb?> getReceiptById(String receiptId) async {
     final result = await receiptsDataSource.getReceiptById(receiptId);
     if (result == null) return null;

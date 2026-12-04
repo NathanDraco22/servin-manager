@@ -17,4 +17,11 @@ class AuthsDataSource with HttpService {
       "password": password,
     });
   }
+
+  Future<Map<String, dynamic>> refreshToken(String refreshToken) async {
+    final uri = HttpTools.generateUri("$_endpoint/refresh-token");
+    return await postQuery(uri, {
+      "refreshToken": refreshToken,
+    });
+  }
 }

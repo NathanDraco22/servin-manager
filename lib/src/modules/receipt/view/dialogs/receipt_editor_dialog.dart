@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:service_manager_front/src/domain/models/receipts.dart';
@@ -13,17 +13,31 @@ Future<void> showReceiptEditorDialog(
   ReceiptInDb? receipt,
   ServinInDb? initialServin,
 }) async {
-  final writeCubit = context.read<WriteReceiptCubit>();
+  WriteReceiptCubit? existingCubit;
+  try {
+    existingCubit = context.read<WriteReceiptCubit>();
+  } catch (_) {}
+
   await Navigator.push(
     context,
     MaterialPageRoute(
-      builder: (context) => BlocProvider.value(
-        value: writeCubit,
-        child: ReceiptEditorScreen(
-          receipt: receipt,
-          initialServin: initialServin,
-        ),
-      ),
+      builder: (context) => existingCubit != null
+          ? BlocProvider.value(
+              value: existingCubit,
+              child: ReceiptEditorScreen(
+                receipt: receipt,
+                initialServin: initialServin,
+              ),
+            )
+          : BlocProvider(
+              create: (ctx) => WriteReceiptCubit(
+                receiptsRepository: ctx.read<ReceiptsRepository>(),
+              ),
+              child: ReceiptEditorScreen(
+                receipt: receipt,
+                initialServin: initialServin,
+              ),
+            ),
     ),
   );
 }
@@ -147,7 +161,9 @@ class _ReceiptEditorScreenState extends State<ReceiptEditorScreen> {
       _amount = servin.price;
       _amountController.text = servin.price.toString();
       _periodStartDate = _calculatePeriodDate(now.year, now.month, day);
-      _periodEndDate = _calculatePeriodDate(now.year, now.month + 1, day);
+      _periodEndDate = servin.billingCycle == ServinBillingCycle.annual
+          ? _calculatePeriodDate(now.year + 1, now.month, day)
+          : _calculatePeriodDate(now.year, now.month + 1, day);
     });
   }
 
@@ -196,7 +212,9 @@ class _ReceiptEditorScreenState extends State<ReceiptEditorScreen> {
     final day = _paymentDay;
     setState(() {
       _periodStartDate = _calculatePeriodDate(now.year, now.month, day);
-      _periodEndDate = _calculatePeriodDate(now.year, now.month + 1, day);
+      _periodEndDate = _selectedServin?.billingCycle == ServinBillingCycle.annual
+          ? _calculatePeriodDate(now.year + 1, now.month, day)
+          : _calculatePeriodDate(now.year, now.month + 1, day);
     });
   }
 
@@ -206,6 +224,15 @@ class _ReceiptEditorScreenState extends State<ReceiptEditorScreen> {
     setState(() {
       _periodStartDate = _calculatePeriodDate(now.year, now.month + 1, day);
       _periodEndDate = _calculatePeriodDate(now.year, now.month + 2, day);
+    });
+  }
+
+  void _setPeriodOneYear() {
+    final now = DateTime.now();
+    final day = _paymentDay;
+    setState(() {
+      _periodStartDate = _calculatePeriodDate(now.year, now.month, day);
+      _periodEndDate = _calculatePeriodDate(now.year + 1, now.month, day);
     });
   }
 
@@ -424,6 +451,11 @@ class _ReceiptEditorScreenState extends State<ReceiptEditorScreen> {
                                 ActionChip(
                                   label: const Text('Próx. Mes'),
                                   onPressed: _setPeriodNextMonth,
+                                ),
+                                const SizedBox(width: 6),
+                                ActionChip(
+                                  label: const Text('1 Año'),
+                                  onPressed: _setPeriodOneYear,
                                 ),
                               ],
                             ),

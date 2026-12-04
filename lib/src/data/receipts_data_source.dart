@@ -29,6 +29,14 @@ class ReceiptsDataSource with HttpService {
     return await getQuery(uri);
   }
 
+  Future<Map<String, dynamic>> syncNextPayment({bool onlyNull = true}) async {
+    final uri = HttpTools.generateUri(
+      "$_endpoint/sync-next-payment",
+      queryParameters: {'only_null': onlyNull.toString()},
+    );
+    return await postQuery(uri, {});
+  }
+
   Future<Map<String, dynamic>?> getReceiptById(String receiptId) async {
     final uri = HttpTools.generateUri("$_endpoint/$receiptId");
     return await getQuery(uri);

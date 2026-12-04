@@ -1,7 +1,10 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:service_manager_front/src/domain/repository/repository.dart';
 import 'package:service_manager_front/src/modules/login/view/logins_view.dart';
 import 'package:service_manager_front/src/modules/receipt/view/receipt_screen.dart';
 import 'package:service_manager_front/src/modules/servin/view/servin_screen.dart';
+import 'package:service_manager_front/src/modules/telegram_bot/view/telegram_bot_screen.dart';
 import 'package:service_manager_front/src/modules/user/view/users_view.dart';
 import 'package:service_manager_front/widgets/dialogs/dialog_manager.dart';
 
@@ -24,6 +27,8 @@ class HomeScreen extends StatelessWidget {
                 '¿Deseas cerrar la sesión?',
               );
               if (confirm == true && context.mounted) {
+                await context.read<AuthsRepository>().logout();
+                if (!context.mounted) return;
                 Navigator.pushAndRemoveUntil(
                   context,
                   MaterialPageRoute(builder: (_) => const LoginsScreen()),
@@ -59,6 +64,19 @@ class HomeScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const ReceiptScreen()),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          _MenuCard(
+            icon: Icons.smart_toy_rounded,
+            color: Colors.lightBlue,
+            title: 'Telegram Bots',
+            subtitle: 'Administración de bots y tokens de notificación',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const TelegramBotScreen()),
               );
             },
           ),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:service_manager_front/src/domain/models/servins.dart';
@@ -48,7 +48,8 @@ class _ServinCreationScreenState extends State<ServinCreationScreen> {
         ..isActive = true
         ..isMultiBranch = false
         ..isUsingExpirationDate = true
-        ..isDemo = false;
+        ..isDemo = false
+        ..billingCycle = ServinBillingCycle.monthly;
 
       return;
     }
@@ -308,6 +309,32 @@ class _ServinCreationScreenState extends State<ServinCreationScreen> {
                           return;
                         }
                         updateServin.paymentDate = int.tryParse(value);
+                      },
+                    ),
+                    const SizedBox(height: 16),
+
+                    // --- Billing Cycle (Ciclo de Facturación) ---
+                    DropdownButtonFormField<ServinBillingCycle>(
+                      initialValue: updateServin.billingCycle ?? ServinBillingCycle.monthly,
+                      decoration: const InputDecoration(
+                        labelText: 'Ciclo de Facturación',
+                        prefixIcon: Icon(Icons.repeat_rounded),
+                        border: OutlineInputBorder(),
+                      ),
+                      items: const [
+                        DropdownMenuItem(
+                          value: ServinBillingCycle.monthly,
+                          child: Text('Mensual'),
+                        ),
+                        DropdownMenuItem(
+                          value: ServinBillingCycle.annual,
+                          child: Text('Anual'),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => updateServin.billingCycle = value);
+                        }
                       },
                     ),
                     const SizedBox(height: 8),

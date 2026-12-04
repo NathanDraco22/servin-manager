@@ -1,8 +1,9 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:service_manager_front/src/domain/models/receipts.dart';
 import 'package:service_manager_front/src/domain/models/servins.dart';
 import 'package:service_manager_front/src/domain/repository/repository.dart';
+import 'package:service_manager_front/src/modules/receipt/cubit/write_receipt_cubit.dart';
 import 'package:service_manager_front/src/modules/receipt/view/dialogs/receipt_editor_dialog.dart';
 import 'package:service_manager_front/src/modules/receipt/view/receipt_screen.dart';
 import 'package:service_manager_front/src/modules/servin/cubit/read_servin_cubit.dart';
@@ -29,6 +30,11 @@ class ServinScreen extends StatelessWidget {
         BlocProvider(
           create: (context) => WriteServinCubit(
             servinsRepository: servinRepo,
+          ),
+        ),
+        BlocProvider(
+          create: (context) => WriteReceiptCubit(
+            receiptsRepository: context.read<ReceiptsRepository>(),
           ),
         ),
       ],
@@ -530,6 +536,7 @@ class _ServinCard extends StatelessWidget {
           servin: servin,
           isCurrentDemo: isCurrentDemo,
           onDemoStatusChanged: onDemoStatusChanged,
+          onReceiptCreated: onPaymentCreated,
         ),
         onLongPress: () => showServinEditorServinDialog(context, servin: servin),
         child: Padding(
@@ -569,6 +576,25 @@ class _ServinCard extends StatelessWidget {
                                 ),
                               ),
                             ),
+                            if (servin.billingCycle == ServinBillingCycle.annual) ...[
+                              const SizedBox(width: 6),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                                decoration: BoxDecoration(
+                                  color: Colors.indigo.shade50,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: Colors.indigo.shade200),
+                                ),
+                                child: Text(
+                                  'ANUAL',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.indigo.shade800,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                         const SizedBox(height: 2),
@@ -750,15 +776,38 @@ class _ServinCard extends StatelessWidget {
                       ),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: Text(
-                          isPending
-                              ? (billingStatus?.pendingReason ?? 'Pendiente de cobro en el mes actual')
-                              : 'Al día en sus pagos',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isPending ? Colors.red.shade900 : Colors.green.shade900,
-                          ),
+                        child: Builder(
+                          builder: (context) {
+                            final nextPay = billingStatus?.nextPayment ?? servin.nextPayment;
+                            final daysText = nextPay != null ? formatDaysUntilPayment(nextPay) : null;
+                            final dateText = nextPay != null
+                                ? '${nextPay.day.toString().padLeft(2, '0')}/${nextPay.month.toString().padLeft(2, '0')}/${nextPay.year}'
+                                : null;
+
+                            String label;
+                            if (isPending) {
+                              if (daysText != null && dateText != null) {
+                                label = '$daysText · Próx. pago: $dateText';
+                              } else {
+                                label = billingStatus?.pendingReason ?? 'Pendiente de cobro';
+                              }
+                            } else {
+                              if (daysText != null && dateText != null) {
+                                label = '$daysText · Próx. pago: $dateText';
+                              } else {
+                                label = 'Al día en sus pagos';
+                              }
+                            }
+
+                            return Text(
+                              label,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                                color: isPending ? Colors.red.shade900 : Colors.green.shade900,
+                              ),
+                            );
+                          },
                         ),
                       ),
                       if (isPending) ...[

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class DialogManager {
   static Future<void> showErrorDialog(BuildContext context, String message) async {

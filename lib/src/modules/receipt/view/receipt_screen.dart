@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:service_manager_front/src/domain/models/receipts.dart';
 import 'package:service_manager_front/src/domain/models/servins.dart';
@@ -8,6 +8,8 @@ import 'package:service_manager_front/src/modules/receipt/cubit/read_receipt_cub
 import 'package:service_manager_front/src/modules/receipt/cubit/write_receipt_cubit.dart';
 import 'package:service_manager_front/src/modules/receipt/view/dialogs/receipt_editor_dialog.dart';
 import 'package:service_manager_front/src/modules/receipt/view/dialogs/receipt_viewer_dialog.dart';
+import 'package:service_manager_front/widgets/dialogs/dialog_manager.dart';
+import 'package:service_manager_front/widgets/dialogs/loading_dialog.dart';
 
 class ReceiptScreen extends StatelessWidget {
   const ReceiptScreen({super.key, this.initialServinId});
@@ -47,6 +49,34 @@ class _RootScaffold extends StatelessWidget {
           title: const Text('Recibos de Pago'),
           elevation: 0,
           actions: [
+            IconButton(
+              icon: const Icon(Icons.sync_rounded),
+              tooltip: 'Sincronizar Próximo Pago',
+              onPressed: () async {
+                final confirm = await DialogManager.confirmActionDialog(
+                  context,
+                  '¿Sincronizar la fecha de próximo pago de los Servins usando su último recibo?',
+                );
+                if (confirm != true || !context.mounted) return;
+                LoadingDialogManager.showLoadingDialog(context);
+                try {
+                  final result = await context.read<ReceiptsRepository>().syncNextPayment();
+                  if (!context.mounted) return;
+                  LoadingDialogManager.closeLoadingDialog(context);
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        'Sincronización completada: ${result.updatedCount} de ${result.totalServins} Servins actualizados.',
+                      ),
+                    ),
+                  );
+                } catch (e) {
+                  if (!context.mounted) return;
+                  LoadingDialogManager.closeLoadingDialog(context);
+                  DialogManager.showErrorDialog(context, 'Error al sincronizar: $e');
+                }
+              },
+            ),
             IconButton(
               icon: const Icon(Icons.refresh),
               tooltip: 'Recargar',

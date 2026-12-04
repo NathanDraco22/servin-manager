@@ -5,13 +5,27 @@ import 'package:http/http.dart' as http;
 import 'package:http_parser/http_parser.dart';
 
 import 'exceptions/http_exceptions.dart';
+import 'session_storage.dart';
 
 mixin HttpService {
+  Map<String, String> _withAuthHeaders(Map<String, String>? headers) {
+    final token = SessionStorage.instance.accessToken;
+    final merged = <String, String>{};
+    if (token != null && token.isNotEmpty) {
+      merged['Authorization'] = 'Bearer $token';
+    }
+    if (headers != null) {
+      merged.addAll(headers);
+    }
+    return merged;
+  }
+
   Future<Map<String, dynamic>> getQuery(Uri url, {Map<String, String>? headers}) async {
     late http.Response response;
+    final requestHeaders = _withAuthHeaders(headers);
 
     try {
-      response = await http.get(url, headers: headers);
+      response = await http.get(url, headers: requestHeaders.isEmpty ? null : requestHeaders);
     } catch (error) {
       throw NoInternetException({"message": error.toString()});
     }
@@ -28,7 +42,7 @@ mixin HttpService {
     final jsonEncoded = jsonEncode(body);
     final contentType = {'Content-Type': 'application/json'};
 
-    final applicationHeaders = {...contentType, ...headers ?? {}};
+    final applicationHeaders = {...contentType, ..._withAuthHeaders(headers)};
 
     late http.Response response;
 
@@ -50,7 +64,7 @@ mixin HttpService {
     final jsonEncoded = jsonEncode(body);
     final contentType = {'Content-Type': 'application/json'};
 
-    final applicationHeaders = {...contentType, ...headers ?? {}};
+    final applicationHeaders = {...contentType, ..._withAuthHeaders(headers)};
 
     late http.Response response;
 
@@ -73,7 +87,7 @@ mixin HttpService {
     if (body != null) jsonEncoded = jsonEncode(body);
 
     final contentType = {'Content-Type': 'application/json'};
-    final applicationHeaders = {...contentType, ...headers ?? {}};
+    final applicationHeaders = {...contentType, ..._withAuthHeaders(headers)};
 
     late http.Response response;
 
@@ -93,9 +107,10 @@ mixin HttpService {
 
   Future<Map<String, dynamic>> deleteQuery(Uri url, {Map<String, String>? headers}) async {
     late http.Response response;
+    final requestHeaders = _withAuthHeaders(headers);
 
     try {
-      response = await http.delete(url, headers: headers);
+      response = await http.delete(url, headers: requestHeaders.isEmpty ? null : requestHeaders);
     } catch (error) {
       throw NoInternetException({"message": error.toString()});
     }
@@ -117,8 +132,9 @@ mixin HttpService {
   }) async {
     final request = http.MultipartRequest("POST", url);
 
-    if (headers != null) {
-      request.headers.addAll(headers);
+    final requestHeaders = _withAuthHeaders(headers);
+    if (requestHeaders.isNotEmpty) {
+      request.headers.addAll(requestHeaders);
     }
 
     request.files.add(
