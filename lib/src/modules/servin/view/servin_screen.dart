@@ -1,5 +1,9 @@
+import 'dart:ui' as ui;
+
+import 'package:flutter/rendering.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:share_plus/share_plus.dart';
 import 'package:service_manager_front/src/domain/models/receipts.dart';
 import 'package:service_manager_front/src/domain/models/servins.dart';
 import 'package:service_manager_front/src/domain/repository/repository.dart';
@@ -480,7 +484,7 @@ class _FilterPill extends StatelessWidget {
   }
 }
 
-class _ServinCard extends StatelessWidget {
+class _ServinCard extends StatefulWidget {
   const _ServinCard({
     required this.servin,
     this.isNew = false,
@@ -502,7 +506,64 @@ class _ServinCard extends StatelessWidget {
   final VoidCallback? onDemoStatusChanged;
 
   @override
+  State<_ServinCard> createState() => _ServinCardState();
+}
+
+class _ServinCardState extends State<_ServinCard> {
+  final GlobalKey _cardBoundaryKey = GlobalKey();
+  bool _isSharing = false;
+
+  Future<void> _shareCardAsImage() async {
+    if (_isSharing) return;
+    setState(() => _isSharing = true);
+    try {
+      await Future.delayed(const Duration(milliseconds: 20));
+      final boundary =
+          _cardBoundaryKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+      if (boundary == null) return;
+
+      final image = await boundary.toImage(pixelRatio: 3.0);
+      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      if (byteData == null) return;
+
+      final pngBytes = byteData.buffer.asUint8List();
+      final servin = widget.servin;
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile.fromData(
+              pngBytes,
+              mimeType: 'image/png',
+              name: 'servin_${servin.nickname}.png',
+            ),
+          ],
+          text: '${servin.name} (@${servin.nickname})',
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error al compartir tarjeta: $e')),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _isSharing = false);
+      }
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final servin = widget.servin;
+    final isNew = widget.isNew;
+    final isUpdated = widget.isUpdated;
+    final billingStatus = widget.billingStatus;
+    final isCurrentDemo = widget.isCurrentDemo;
+    final onPaymentCreated = widget.onPaymentCreated;
+    final onSetAsCurrentDemo = widget.onSetAsCurrentDemo;
+    final onDemoStatusChanged = widget.onDemoStatusChanged;
+
     Color? cardBorderColor;
     if (isNew) {
       cardBorderColor = Colors.green.shade400;
@@ -518,9 +579,13 @@ class _ServinCard extends StatelessWidget {
 
     final isPending = !servin.isDemo && (billingStatus?.isPendingPayment ?? false);
 
-    return Card(
-      elevation: isPending ? 3 : 2,
-      margin: const EdgeInsets.only(bottom: 12),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: RepaintBoundary(
+        key: _cardBoundaryKey,
+        child: Card(
+          elevation: isPending ? 3 : 2,
+          margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
         side: BorderSide(
@@ -850,7 +915,7 @@ class _ServinCard extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    ' /mes',
+                    servin.billingCycle == ServinBillingCycle.annual ? ' /año' : ' /mes',
                     style: TextStyle(
                       fontSize: 12,
                       color: Colors.blueGrey.shade500,
@@ -917,6 +982,20 @@ class _ServinCard extends StatelessWidget {
 
                   const Spacer(),
                   IconButton(
+                    icon: _isSharing
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.share_outlined, size: 18),
+                    tooltip: 'Compartir tarjeta como imagen',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
+                    onPressed: _isSharing ? null : _shareCardAsImage,
+                  ),
+                  const SizedBox(width: 10),
+                  IconButton(
                     icon: const Icon(Icons.receipt_outlined, size: 18),
                     tooltip: 'Ver Recibos de este Servin',
                     padding: EdgeInsets.zero,
@@ -940,6 +1019,8 @@ class _ServinCard extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
         ),
       ),
     );
