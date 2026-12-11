@@ -1,4 +1,4 @@
-enum ServinType { neptuno, mercury, serum }
+enum ServinType { neptuno, mercury, serum, cometabox }
 
 enum ServinBillingCycle { monthly, annual }
 

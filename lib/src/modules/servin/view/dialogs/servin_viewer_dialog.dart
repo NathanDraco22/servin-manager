@@ -4,6 +4,7 @@ import 'package:service_manager_front/src/domain/models/servins.dart';
 import 'package:service_manager_front/src/domain/repository/repository.dart';
 import 'package:service_manager_front/src/modules/receipt/view/dialogs/receipt_editor_dialog.dart';
 import 'package:service_manager_front/src/modules/servin/view/servin_type_visuals.dart';
+import 'package:service_manager_front/src/modules/virtual_catalog_api_key/view/virtual_catalog_api_key_screen.dart';
 import 'package:share_plus/share_plus.dart';
 
 // Función para navegar a la pantalla del visor
@@ -114,6 +115,20 @@ class _ServinViewerScreenState extends State<ServinViewerScreen> {
       appBar: AppBar(
         title: Text(servin.name),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.vpn_key_rounded),
+            tooltip: "API Keys (Virtual Catalog)",
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => VirtualCatalogApiKeyScreen(
+                    initialServin: _servin,
+                  ),
+                ),
+              );
+            },
+          ),
           IconButton(
             icon: const Icon(Icons.share),
             tooltip: "Compartir",

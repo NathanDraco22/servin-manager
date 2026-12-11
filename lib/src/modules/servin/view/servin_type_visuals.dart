@@ -10,6 +10,8 @@ extension ServinTypeVisuals on ServinType {
         return Colors.deepPurple;
       case ServinType.serum:
         return Colors.teal;
+      case ServinType.cometabox:
+        return Colors.orange;
     }
   }
 

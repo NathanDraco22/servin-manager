@@ -15,6 +15,7 @@ class ProviderContainer extends StatelessWidget {
     final authDatasource = AuthsDataSource();
     final receiptDatasource = ReceiptsDataSource();
     final telegramBotDatasource = TelegramBotsDataSource();
+    final virtualCatalogApiKeyDatasource = VirtualCatalogApiKeysDataSource();
 
     return MultiRepositoryProvider(
       providers: [
@@ -32,6 +33,10 @@ class ProviderContainer extends StatelessWidget {
         ),
         RepositoryProvider(
           create: (context) => TelegramBotsRepository(telegramBotDatasource),
+        ),
+        RepositoryProvider(
+          create: (context) =>
+              VirtualCatalogApiKeysRepository(virtualCatalogApiKeyDatasource),
         ),
       ],
       child: child,

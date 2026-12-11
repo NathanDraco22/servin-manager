@@ -99,4 +99,22 @@ void main() {
     expect(formatDaysUntilPayment(DateTime(2026, 12, 3), now: now), 'Vencido hace 1 día');
     expect(formatDaysUntilPayment(DateTime(2026, 12, 1), now: now), 'Vencido hace 3 días');
   });
+
+  test('ServinInDb parses and serializes cometabox type', () {
+    final servin = ServinInDb.fromJson({
+      'id': 's-cb-1',
+      'apiKey': 'key-cb',
+      'name': 'Clínica Cometa',
+      'nickname': 'clinica-cometa',
+      'ownerName': 'Dr. House',
+      'type': 'cometabox',
+      'url': 'https://cometabox.example.com',
+      'isActive': true,
+      'price': 1500,
+      'createdAt': 1700000000000,
+    });
+
+    expect(servin.type, ServinType.cometabox);
+    expect(servin.toJson()['type'], 'cometabox');
+  });
 }

@@ -6,6 +6,7 @@ import 'package:service_manager_front/src/modules/receipt/view/receipt_screen.da
 import 'package:service_manager_front/src/modules/servin/view/servin_screen.dart';
 import 'package:service_manager_front/src/modules/telegram_bot/view/telegram_bot_screen.dart';
 import 'package:service_manager_front/src/modules/user/view/users_view.dart';
+import 'package:service_manager_front/src/modules/virtual_catalog_api_key/view/virtual_catalog_api_key_screen.dart';
 import 'package:service_manager_front/widgets/dialogs/dialog_manager.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -77,6 +78,21 @@ class HomeScreen extends StatelessWidget {
               Navigator.push(
                 context,
                 MaterialPageRoute(builder: (_) => const TelegramBotScreen()),
+              );
+            },
+          ),
+          const SizedBox(height: 12),
+          _MenuCard(
+            icon: Icons.vpn_key_rounded,
+            color: Colors.deepPurple,
+            title: 'Virtual Catalog API Keys',
+            subtitle: 'Generación y resguardo de llaves para integraciones',
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const VirtualCatalogApiKeyScreen(),
+                ),
               );
             },
           ),
