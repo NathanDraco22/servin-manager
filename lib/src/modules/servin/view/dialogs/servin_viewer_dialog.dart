@@ -4,6 +4,7 @@ import 'package:service_manager_front/src/domain/models/servins.dart';
 import 'package:service_manager_front/src/domain/repository/repository.dart';
 import 'package:service_manager_front/src/modules/receipt/view/dialogs/receipt_editor_dialog.dart';
 import 'package:service_manager_front/src/modules/servin/view/servin_type_visuals.dart';
+import 'package:service_manager_front/src/modules/servin/view/widgets/servin_totp_card.dart';
 import 'package:service_manager_front/src/modules/virtual_catalog_api_key/view/virtual_catalog_api_key_screen.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -192,6 +193,12 @@ class _ServinViewerScreenState extends State<ServinViewerScreen> {
               ),
               const Divider(),
               _InfoRow(title: 'Api Key', value: servin.apiKey),
+              const SizedBox(height: 4),
+              ServinTotpCard(
+                secret: servin.apiKey,
+                nickname: servin.nickname,
+                type: servin.type,
+              ),
               const Divider(),
               _InfoRow(title: 'Nombre del Propietario', value: servin.ownerName),
               const Divider(),
@@ -201,9 +208,7 @@ class _ServinViewerScreenState extends State<ServinViewerScreen> {
               const Divider(),
               _InfoRow(
                 title: 'Día de Pago Mensual',
-                value: servin.paymentDate != null
-                    ? 'Día ${servin.paymentDate} de cada mes'
-                    : 'Predeterminado (Día 1)',
+                value: servin.paymentDate != null ? 'Día ${servin.paymentDate} de cada mes' : 'Predeterminado (Día 1)',
               ),
               const Divider(),
               _InfoRow(

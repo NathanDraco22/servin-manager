@@ -17,6 +17,20 @@ extension ServinTypeVisuals on ServinType {
 
   Color get backgroundColor => color.shade50;
   Color get darkTextColor => color.shade800;
+
+  /// Nombre legible usado como emisor del QR TOTP.
+  String get displayName {
+    switch (this) {
+      case ServinType.neptuno:
+        return 'Neptuno';
+      case ServinType.mercury:
+        return 'Mercury';
+      case ServinType.serum:
+        return 'Serum';
+      case ServinType.cometabox:
+        return 'Cometabox';
+    }
+  }
 }
 
 String formatDaysUntilPayment(DateTime nextPayment, {DateTime? now}) {

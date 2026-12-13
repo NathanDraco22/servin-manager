@@ -46,3 +46,37 @@ Este archivo registra el contexto de las interacciones y el estado del desarroll
     - **`dialogs/user_editor_dialog.dart`**: Edición y creación de usuario.
     - **`dialogs/user_viewer_dialog.dart`**: Visor de detalles del usuario y eliminación interactiva reactiva.
     - **`logins_view.dart`**: Vista premium de inicio de sesión con soporte de carga e integración a `AuthCubit`. Navega a `ServinScreen` en login exitoso.
+
+## Sesión: 13 de Diciembre de 2026
+
+### Tareas
+1. **TOTP en el detalle de Servin**: Se añadió una tarjeta en `ServinViewerScreen` que emula el comportamiento de Google Authenticator, generando localmente el código de 6 dígitos a partir de `servin.apiKey` (el mismo secreto que valida `pyotp` en el backend) y mostrando el tiempo restante de la ventana de 30 segundos.
+2. **QR para Google Authenticator**: Se añadió un botón QR en la tarjeta TOTP que abre un diálogo con el URI `otpauth://` del Servin (emisor = tipo de Servin) y permite compartirlo como imagen PNG.
+
+### Detalles de la Implementación
+1.  **Dependencias (`pubspec.yaml`)**:
+    - Se agregó `auth_totp: ^2.0.0` (SHA1, 6 dígitos sin padding: compatible con `pyotp.TOTP`).
+    - Se declaró `qr: ^3.0.3` como dependencia directa (ya venía como transitiva de `auth_totp`) para generar el QR offline.
+2.  **Utilidad (`lib/src/tools/totp_tool.dart`)**:
+    - `TotpTool.generate()` normaliza el secreto (mayúsculas, sin espacios ni guiones), valida Base32 (`^[A-Z2-7]{16,}$`) y usa `AuthTOTP.generateHOTPCode` con `counter = unixSeconds ~/ 30` para poder inyectar la fecha en pruebas.
+    - `TotpTool.secondsRemaining()` calcula la ventana local y `TotpTool.formatCode()` agrupa el código en `123 456`.
+    - `TotpTool.buildOtpAuthUri()` arma `otpauth://totp/{tipo}:{nickname}?secret=...&issuer={tipo}&algorithm=SHA1&digits=6&period=30` y devuelve `null` si el secreto no es Base32 válido.
+    - `TotpTool.buildQrImage()` genera la matriz con `QrCode.fromData` (corrección de errores M) sin usar servicios externos.
+3.  **Widget (`lib/src/modules/servin/view/widgets/servin_totp_card.dart`)**:
+    - `StatefulWidget` con un `Timer` de un segundo alineado al reloj (se reprograma al cruzar cada segundo, sin deriva) y cancelado en `dispose`; barra de progreso `restante / 30` con colores verde/ámbar/rojo, cuenta atrás y botón para copiar el código. El código cambia exactamente al cruzar la ventana Unix de 30 s, igual que Google Authenticator.
+    - Recibe `nickname` y `type`; el botón QR abre el diálogo solo si el secreto es válido.
+4.  **Integración (`servin_viewer_dialog.dart`)**:
+    - La tarjeta se muestra debajo de la fila "Api Key", reutilizando `servin.apiKey`, `servin.nickname` y `servin.type`.
+5.  **Emisor por tipo (`servin_type_visuals.dart`)**:
+    - `ServinType.displayName` devuelve `Neptuno`, `Mercury`, `Serum` o `Cometabox`.
+6.  **Render del QR (`lib/src/modules/servin/view/widgets/qr_matrix_view.dart`)**:
+    - `CustomPaint` que dibuja la matriz en blanco y negro con zona de silencio de 4 módulos.
+7.  **Diálogo (`lib/src/modules/servin/view/dialogs/totp_qr_dialog.dart`)**:
+    - QR de 220 px con etiqueta `{tipo} · {nickname}`, instrucciones para Google Authenticator, aviso de seguridad y botón "Compartir imagen" que captura el `RepaintBoundary` a PNG (pixel ratio 3.0) y lo comparte con `SharePlus`.
+8.  **Pruebas**:
+    - `test/totp_tool_test.dart`: vectores RFC 6238, estabilidad y cambio de ventana, normalización, secretos inválidos, `secondsRemaining`, URI `otpauth://` (incluida la codificación de espacios) y generación de la matriz QR.
+    - `test/servin_and_telegram_bot_models_test.dart`: `ServinType.displayName`.
+    - `test/servin_totp_qr_dialog_test.dart`: render del diálogo con QR, etiqueta y botón de compartir; estado de secreto inválido.
+9.  **Verificación**:
+    - `flutter analyze`: sin problemas.
+    - `flutter test`: 23 pruebas aprobadas.

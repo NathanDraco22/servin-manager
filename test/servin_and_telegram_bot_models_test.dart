@@ -81,7 +81,7 @@ void main() {
           'title': 'Grupo Pagos',
           'type': 'supergroup',
           'username': null,
-        }
+        },
       ],
       'warning': null,
     });
@@ -116,5 +116,12 @@ void main() {
 
     expect(servin.type, ServinType.cometabox);
     expect(servin.toJson()['type'], 'cometabox');
+  });
+
+  test('ServinType displayName returns the TOTP issuer label', () {
+    expect(ServinType.neptuno.displayName, 'Neptuno');
+    expect(ServinType.mercury.displayName, 'Mercury');
+    expect(ServinType.serum.displayName, 'Serum');
+    expect(ServinType.cometabox.displayName, 'Cometabox');
   });
 }
